@@ -5,7 +5,8 @@ import json
 import logging
 import time
 from typing import Optional, Any, Dict, Tuple, List
-import google.generativeai as genai
+import google.genai as genai
+from google.genai import types
 import pandas as pd
 from tenacity import retry, stop_after_attempt, wait_exponential
 
@@ -16,22 +17,11 @@ logger = logging.getLogger(__name__)
 # RPM = Requests Per Minute, TPM = Tokens Per Minute
 # Reference: Google Free Tier Limits as of April 2026
 MODEL_PRIORITY = [
-    # ✅ TIER 1: FASTEST (15 RPM, 250K TPM) - PRIMARY
-    "gemini-3-1-flash-lite",
-    
-    # ✅ TIER 2: VERY FAST (10 RPM, 250K TPM)
-    "gemini-2-5-flash-lite",
-    
-    # ✅ TIER 3: FAST (5 RPM, 250K TPM)
-    "gemini-2-5-flash",
-    "gemini-3-flash",
-    
-    # ✅ TIER 4: RELIABLE FALLBACK (30 RPM, 15K TPM - slower tokens but more requests)
-    "gemma-3-27b",      # Best quality Gemma
-    "gemma-3-12b",
-    "gemma-3-4b",
-    "gemma-3-2b",
-    "gemma-3-1b",       # Smallest/fastest Gemma
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
 ]
 
 # Track which models are working (for runtime optimization)
@@ -60,7 +50,8 @@ class GeminiEngine:
         self.api_key_valid = False
         
         try:
-            genai.configure(api_key=api_key)
+            # Initialize client with API key (new google-genai package)
+            self.client = genai.Client(api_key=api_key)
             self._find_working_model()
         except Exception as e:
             raise ValueError(f"Failed to initialize Gemini: {str(e)}")
@@ -89,12 +80,14 @@ class GeminiEngine:
             
             try:
                 logger.info(f"⏳ Testing model: {model_name}")
-                model = genai.GenerativeModel(model_name)
                 
-                # Quick test with minimal prompt
-                response = model.generate_content("Test")
+                # Quick test with minimal prompt using new API
+                response = self.client.models.generate_content(
+                    model=model_name,
+                    contents="Test"
+                )
                 
-                if response and response.text:
+                if response and hasattr(response, 'text') and response.text:
                     logger.info(f"✅ {model_name} works! (Response: {response.text[:50]}...)")
                     self.current_model = model_name
                     self.attempted_models.append(model_name)
@@ -174,11 +167,13 @@ Columns: {list(df.columns)}
             return None, "No working Gemini model available"
         
         try:
-            model = genai.GenerativeModel(self.current_model)
             full_prompt = f"{prompt}\n\n{data_sample}"
-            response = model.generate_content(full_prompt)
+            response = self.client.models.generate_content(
+                model=self.current_model,
+                contents=full_prompt
+            )
             
-            if response and response.text:
+            if response and hasattr(response, 'text') and response.text:
                 logger.info(f"✅ {self.current_model}: Response received ({len(response.text)} chars)")
                 return response.text, ""
             else:

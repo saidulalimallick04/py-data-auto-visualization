@@ -1,0 +1,214 @@
+{
+  "dataset_id": "dataset_20260402_190222_32a6f20d",
+  "filename": "Crop_recommendation.csv",
+  "shape_raw": [
+    2200,
+    8
+  ],
+  "shape_cleaned": [
+    2200,
+    8
+  ],
+  "gist": "This dataset contains agricultural data with 2200 entries and 8 columns, including nutrient levels (N, P, K), environmental factors (temperature, humidity, ph, rainfall), and the corresponding crop label. The data appears to be clean with no missing values.",
+  "column_mappings": {
+    "N": "Nitrogen content in the soil.",
+    "P": "Phosphorus content in the soil.",
+    "K": "Potassium content in the soil.",
+    "temperature": "Average temperature in Celsius.",
+    "humidity": "Average relative humidity in percentage.",
+    "ph": "Soil pH level.",
+    "rainfall": "Average rainfall in mm.",
+    "label": "The type of crop grown."
+  },
+  "suggested_charts": [
+    {
+      "chart_type": "histogram",
+      "x_column": "N",
+      "y_column": null,
+      "title": "Distribution of Nitrogen Content",
+      "description": "Visualizes the frequency of different nitrogen levels, helping to understand the typical range and identify any outliers or common deficiencies."
+    },
+    {
+      "chart_type": "histogram",
+      "x_column": "P",
+      "y_column": null,
+      "title": "Distribution of Phosphorus Content",
+      "description": "Shows the distribution of phosphorus levels, which is crucial for plant growth and can highlight common soil conditions."
+    },
+    {
+      "chart_type": "histogram",
+      "x_column": "K",
+      "y_column": null,
+      "title": "Distribution of Potassium Content",
+      "description": "Illustrates the range and frequency of potassium levels in the soil, an essential nutrient for plant health."
+    },
+    {
+      "chart_type": "histogram",
+      "x_column": "temperature",
+      "y_column": null,
+      "title": "Distribution of Temperature",
+      "description": "Reveals the typical temperature ranges present in the dataset, useful for understanding the environmental conditions under which crops are grown."
+    },
+    {
+      "chart_type": "histogram",
+      "x_column": "humidity",
+      "y_column": null,
+      "title": "Distribution of Humidity",
+      "description": "Shows the distribution of humidity levels, providing insight into the atmospheric moisture content and its variability."
+    },
+    {
+      "chart_type": "histogram",
+      "x_column": "ph",
+      "y_column": null,
+      "title": "Distribution of Soil pH",
+      "description": "Displays the range and frequency of soil pH values, which significantly impacts nutrient availability and plant growth."
+    },
+    {
+      "chart_type": "histogram",
+      "x_column": "rainfall",
+      "y_column": null,
+      "title": "Distribution of Rainfall",
+      "description": "Illustrates the distribution of rainfall amounts, indicating the typical precipitation levels and their variations."
+    },
+    {
+      "chart_type": "bar",
+      "x_column": "label",
+      "y_column": null,
+      "title": "Count of Each Crop Type",
+      "description": "Shows the number of occurrences for each crop type, indicating the dataset's class balance and identifying the most frequently represented crops."
+    },
+    {
+      "chart_type": "scatter",
+      "x_column": "temperature",
+      "y_column": "humidity",
+      "title": "Temperature vs. Humidity",
+      "description": "Examines the relationship between temperature and humidity, which can reveal patterns or correlations in environmental conditions."
+    },
+    {
+      "chart_type": "scatter",
+      "x_column": "N",
+      "y_column": "P",
+      "title": "Nitrogen vs. Phosphorus Content",
+      "description": "Investigates the relationship between nitrogen and phosphorus levels, which can indicate soil management practices or nutrient interactions."
+    },
+    {
+      "chart_type": "scatter",
+      "x_column": "ph",
+      "y_column": "rainfall",
+      "title": "Soil pH vs. Rainfall",
+      "description": "Explores the connection between soil pH and rainfall, potentially revealing how water availability might influence soil acidity or alkalinity."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "temperature",
+      "title": "Temperature Distribution by Crop Type",
+      "description": "Compares the temperature ranges and medians for each crop type, helping to identify temperature preferences or tolerances."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "humidity",
+      "title": "Humidity Distribution by Crop Type",
+      "description": "Compares the humidity ranges and medians for each crop type, revealing potential humidity requirements or sensitivities."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "ph",
+      "title": "Soil pH Distribution by Crop Type",
+      "description": "Shows the distribution of soil pH for each crop type, highlighting preferred pH ranges for different crops."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "rainfall",
+      "title": "Rainfall Distribution by Crop Type",
+      "description": "Compares the rainfall distributions for each crop type, indicating their water needs or drought tolerance."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "N",
+      "title": "Nitrogen Distribution by Crop Type",
+      "description": "Compares the nitrogen levels associated with each crop type, suggesting optimal nitrogen requirements."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "P",
+      "title": "Phosphorus Distribution by Crop Type",
+      "description": "Compares the phosphorus levels for each crop type, highlighting their phosphorus needs."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "label",
+      "y_column": "K",
+      "title": "Potassium Distribution by Crop Type",
+      "description": "Compares the potassium levels for each crop type, indicating their potassium requirements."
+    }
+  ],
+  "key_insights": [
+    "The dataset contains a balanced distribution of several crop types, making it suitable for comparative analysis of environmental and soil factor impacts.",
+    "There is a wide range of values for all nutrient (N, P, K) and environmental (temperature, humidity, ph, rainfall) factors, suggesting diverse growing conditions within the dataset.",
+    "Visualizing the distribution of each factor and comparing them across different crop labels will be crucial for identifying the optimal conditions for each specific crop."
+  ],
+  "cleaning_instructions": {
+    "issues_found": [
+      "Column 'N', 'P', 'K' have minimum values of 0, which might indicate missing or invalid data.",
+      "Column 'ph' has a minimum value of 3.50, which is below the typical viable range for most crops (around 5.5-7.5). Outliers or invalid entries might be present.",
+      "Column 'temperature' has a minimum value of 8.82, which might be too low for optimal crop growth for some crops. Outliers or invalid entries might be present.",
+      "Column 'humidity' has a minimum value of 14.25, which might be too low for optimal crop growth for some crops. Outliers or invalid entries might be present.",
+      "Column 'rainfall' has a minimum value of 20.21, which might be too low for optimal crop growth for some crops. Outliers or invalid entries might be present."
+    ],
+    "cleaning_steps": [
+      {
+        "column": "N",
+        "issue": "Minimum value is 0, which could represent missing or invalid data for Nitrogen levels.",
+        "action": "Investigate rows where 'N' is 0. Depending on the context and other feature values, consider imputing with the mean/median or removing these rows if they are unrecoverable."
+      },
+      {
+        "column": "P",
+        "issue": "Minimum value is 0, which could represent missing or invalid data for Phosphorus levels.",
+        "action": "Investigate rows where 'P' is 0. Depending on the context and other feature values, consider imputing with the mean/median or removing these rows if they are unrecoverable."
+      },
+      {
+        "column": "K",
+        "issue": "Minimum value is 0, which could represent missing or invalid data for Potassium levels.",
+        "action": "Investigate rows where 'K' is 0. Depending on the context and other feature values, consider imputing with the mean/median or removing these rows if they are unrecoverable."
+      },
+      {
+        "column": "ph",
+        "issue": "Minimum value is 3.50, which is unusually low for soil pH and may indicate outliers or invalid entries. The typical viable range is around 5.5-7.5.",
+        "action": "Investigate rows with 'ph' values below 5.0. Consider capping these values at a more reasonable minimum (e.g., 5.0) or investigating if these are genuine, albeit extreme, cases."
+      },
+      {
+        "column": "temperature",
+        "issue": "Minimum temperature of 8.82 might be too low for optimal growth of many crops. Investigate if these are outliers or valid extreme conditions.",
+        "action": "Investigate rows with 'temperature' values below 10.0. Depending on the context and the crop types in 'label', consider capping these values at a more reasonable minimum (e.g., 10.0) or investigating further."
+      },
+      {
+        "column": "humidity",
+        "issue": "Minimum humidity of 14.25 might be too low for optimal growth of many crops. Investigate if these are outliers or valid extreme conditions.",
+        "action": "Investigate rows with 'humidity' values below 20.0. Depending on the context and the crop types in 'label', consider capping these values at a more reasonable minimum (e.g., 20.0) or investigating further."
+      },
+      {
+        "column": "rainfall",
+        "issue": "Minimum rainfall of 20.21 might be too low for optimal growth of many crops. Investigate if these are outliers or valid extreme conditions.",
+        "action": "Investigate rows with 'rainfall' values below 25.0. Depending on the context and the crop types in 'label', consider capping these values at a more reasonable minimum (e.g., 25.0) or investigating further."
+      }
+    ],
+    "recommended_dtypes": {
+      "N": "int64",
+      "P": "int64",
+      "K": "int64",
+      "temperature": "float64",
+      "humidity": "float64",
+      "ph": "float64",
+      "rainfall": "float64",
+      "label": "category"
+    },
+    "priority": "medium"
+  },
+  "timestamp": "2026-04-02T19:02:33.379195"
+}
