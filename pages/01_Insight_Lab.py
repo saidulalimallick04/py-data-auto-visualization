@@ -181,7 +181,7 @@ with st.sidebar:
             format_func=lambda dataset_id: dataset_labels.get(dataset_id, dataset_id),
         )
 
-        if st.button("Use selected dataset", use_container_width=True):
+        if st.button("Use selected dataset", width="stretch"):
             st.session_state.active_dataset_id = selected_dataset
             st.rerun()
 
@@ -209,7 +209,7 @@ else:
     with col_left:
         st.info(f"📊 Active Dataset: `{dataset_id}`")
     with col_right:
-        if st.button("🔄 Regenerate Analysis", use_container_width=True):
+        if st.button("🔄 Regenerate Analysis", width="stretch"):
             success, error = clear_metadata(dataset_id)
             if success:
                 st.success("✅ Metadata cleared. Re-run processing on the Home page.")
@@ -272,7 +272,7 @@ else:
                             st.markdown(f"### {title}")
                             st.plotly_chart(
                                 figure,
-                                use_container_width=True,
+                                width="stretch",
                                 key=f"full_chart_{dataset_id}_{index}",
                             )
                             _render_chart_info(chart)
@@ -291,7 +291,7 @@ else:
                         with plot_col:
                             st.plotly_chart(
                                 figure,
-                                use_container_width=True,
+                                width="stretch",
                                 key=f"zigzag_chart_{dataset_id}_{index}",
                             )
 
@@ -314,9 +314,9 @@ else:
 
     with tab_preview:
         if clean_ok and df_cleaned_data is not None:
-            st.dataframe(df_cleaned_data.head(10), use_container_width=True)
+            st.dataframe(df_cleaned_data.head(10), width="stretch")
         else:
             if raw_ok and df_raw_data is not None:
-                st.dataframe(df_raw_data.head(10), use_container_width=True)
+                st.dataframe(df_raw_data.head(10), width="stretch")
             else:
                 st.error(clean_err or raw_err or "Could not load data preview")

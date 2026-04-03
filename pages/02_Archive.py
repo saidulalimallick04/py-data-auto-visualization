@@ -57,7 +57,7 @@ else:
                 st.write(f"📅 {time_str}")
                 st.write(f"*{gist}*")
             with col_right:
-                if st.button("📂 Load", key=f"archive_load_{dataset_id}", use_container_width=True):
+                if st.button("📂 Load", key=f"archive_load_{dataset_id}", width="stretch"):
                     st.session_state.active_dataset_id = dataset_id
                     st.success(f"✅ Dataset loaded: {dataset_id}")
                     st.switch_page("pages/01_Insight_Lab.py")

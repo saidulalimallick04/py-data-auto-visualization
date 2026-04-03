@@ -2,9 +2,7 @@
 
 import logging
 import os
-
 import streamlit as st
-
 from utils.ai_engine import apply_ai_cleaning, get_gemini_engine, initialize_gemini
 from utils.data_utils import (
     generate_dataset_id,
@@ -56,23 +54,29 @@ def _unpack_save_result(result):
     raise ValueError(f"Unexpected save helper result shape: {len(result)}")
 
 def bootstrap_api_from_env() -> None:
-    """Attempt one-time API initialization from .env to avoid manual setup each run."""
+    """Ensure Gemini engine and session state stay consistent across all pages."""
     ensure_app_session_state()
 
-    if st.session_state.env_bootstrap_done:
-        return
-
-    st.session_state.env_bootstrap_done = True
-    env_api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    if not env_api_key:
-        return
-
-    success, message = initialize_gemini(env_api_key)
-    if success:
-        st.session_state.api_key = env_api_key
+    # If engine is already alive, keep state in sync and stop.
+    if get_gemini_engine() is not None:
         st.session_state.initialized = True
-        logger.info("API initialized from .env")
+        return
+
+    # Try session key first, then .env key.
+    candidate_key = (st.session_state.api_key or os.getenv("GEMINI_API_KEY") or "").strip()
+    if not candidate_key:
+        st.session_state.initialized = False
+        return
+
+    success, message = initialize_gemini(candidate_key)
+    st.session_state.env_bootstrap_done = True
+
+    if success:
+        st.session_state.api_key = candidate_key
+        st.session_state.initialized = True
+        logger.info("API initialized from session/env key")
     else:
+        st.session_state.initialized = False
         logger.warning(".env API key found but initialization failed: %s", message)
 
 
@@ -86,7 +90,7 @@ def render_configuration_panel() -> None:
         help="Get your key from Google AI Studio.",
     ).strip()
 
-    if st.button("Initialize", use_container_width=True):
+    if st.button("Initialize", width="stretch"):
         if not api_key:
             st.error("Enter an API key first.")
         else:
@@ -114,7 +118,7 @@ def render_dataset_uploader(section_title: str = "Dataset") -> None:
 
     st.subheader(section_title)
     uploaded_file = st.file_uploader("Upload file", type=["csv", "xlsx", "xls", "json"])
-    if st.button("Process file", type="primary", use_container_width=True):
+    if st.button("Process file", type="primary", width="stretch"):
         if uploaded_file is None:
             st.error("Choose a file first.")
         else:
@@ -140,8 +144,21 @@ def process_file(uploaded_file) -> None:
 
     engine = get_gemini_engine()
     if engine is None:
-        st.error("Gemini engine not available. Re-initialize the API key.")
-        return
+        # Recover engine if state says initialized but singleton is missing.
+        recovery_key = (st.session_state.api_key or os.getenv("GEMINI_API_KEY") or "").strip()
+        if recovery_key:
+            success, message = initialize_gemini(recovery_key)
+            if success:
+                engine = get_gemini_engine()
+                st.session_state.initialized = engine is not None
+            else:
+                st.session_state.initialized = False
+                st.error(message)
+                return
+
+        if engine is None:
+            st.error("Gemini engine not available. Re-initialize the API key.")
+            return
 
     with st.spinner("Processing file..."):
         df_raw, error = _unpack_ingest_result(ingest_file(uploaded_file))
@@ -213,11 +230,5 @@ def process_file(uploaded_file) -> None:
     with col_right:
         st.subheader("AI insight")
         st.write(insights.get("gist", "N/A"))
-
-    tab_raw, tab_cleaned = st.tabs(["Raw", "Cleaned"])
-    with tab_raw:
-        st.dataframe(df_raw, use_container_width=True)
-    with tab_cleaned:
-        st.dataframe(df_cleaned, use_container_width=True)
-
+        
     st.info("Next: open Insight Lab to review charts and detailed analysis.")
