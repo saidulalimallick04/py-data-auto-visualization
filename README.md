@@ -375,8 +375,8 @@ When you upload a file, AutoVisual AI applies intelligent transformations:
 ```mermaid
 graph LR
     subgraph Original["❌ Original (Messy)"]
-        A["Columns:<br/>📝 'Last Sale'\br/>📝 '  Price  '<br/>📝 'year']
-        B["Values:<br/>⚠️ '\"49.5\"'<br/>⚠️ '   100   '<br/>⚠️ null"]
+        A["Columns:<br/>📝 Last Sale<br/>📝 Price<br/>📝 year"]
+        B["Values:<br/>⚠️ quoted: 49.5<br/>⚠️ spaced: 100<br/>⚠️ null"]
     end
     
     subgraph Steps["🔧 Cleaning Steps"]
@@ -387,8 +387,8 @@ graph LR
     end
     
     subgraph Result["✅ Cleaned"]
-        G["Columns:<br/>📊 'last_sale' int<br/>📊 'price' float<br/>📊 'year' int"]
-        H["Values:<br/>✓ 49<br/>✓ 100.0<br/>✓ null → forward-fill"]
+        G["Columns:<br/>📊 last_sale int<br/>📊 price float<br/>📊 year int"]
+        H["Values:<br/>✓ 49<br/>✓ 100.0<br/>✓ filled"]
     end
     
     A --> C
