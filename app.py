@@ -2,11 +2,10 @@
 
 import logging
 import os
-
 import streamlit as st
 from dotenv import load_dotenv
+from utils.app_handlers import bootstrap_api_from_env, render_configuration_panel, setup_sidebar
 
-from utils.app_handlers import bootstrap_api_from_env, setup_sidebar
 
 load_dotenv()
 
@@ -45,8 +44,8 @@ def main() -> None:
     if hasattr(st, "Page") and hasattr(st, "navigation"):
         pages = [
             st.Page(render_home, title="Home", icon="🏠", default=True),
-            st.Page("pages/01_Insight_Lab.py", title="Insight Lab", icon="📊"),
-            st.Page("pages/02_Archive.py", title="Archive", icon="📚"),
+            st.Page("pages/01_Insight_Lab.py", title="Insight Lab", icon="📊", url_path="/insight-lab"),
+            st.Page("pages/02_Archive.py", title="Archive", icon="📚", url_path="/archive"),
         ]
         navigation = st.navigation(pages)
         navigation.run()
@@ -64,15 +63,21 @@ def render_home() -> None:
     st.title("AutoVisual AI")
     st.caption("Upload a dataset, clean it with AI, and review insights.")
 
-    if st.session_state.initialized:
-        st.success("System ready. Use the sidebar to process a dataset.")
-    else:
-        st.warning("API key is required. Add it in the sidebar or .env file.")
+    tab_overview, tab_configuration = st.tabs(["Home", "Configuration"])
 
-    st.markdown("### Quick flow")
-    st.markdown("1. Initialize Gemini API")
-    st.markdown("2. Upload a dataset")
-    st.markdown("3. Process and open Insight Lab")
+    with tab_overview:
+        if st.session_state.initialized:
+            st.success("System ready. Use the sidebar to process a dataset.")
+        else:
+            st.warning("API key is required. Configure it in Tab 2.")
+
+        st.markdown("### Quick flow")
+        st.markdown("1. Configure API in Tab 2")
+        st.markdown("2. Upload a dataset from sidebar")
+        st.markdown("3. Process and open Insight Lab")
+
+    with tab_configuration:
+        render_configuration_panel()
 
 
 if __name__ == "__main__":

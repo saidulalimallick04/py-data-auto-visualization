@@ -8,6 +8,7 @@ import streamlit as st
 from utils.ai_engine import apply_ai_cleaning, get_gemini_engine, initialize_gemini
 from utils.data_utils import (
     generate_dataset_id,
+    get_dataset_history,
     ingest_file,
     save_cleaned_data,
     save_metadata,
@@ -15,6 +16,24 @@ from utils.data_utils import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def ensure_app_session_state() -> None:
+    """Initialize keys required for processing, regardless of entry page."""
+    defaults = {
+        "initialized": False,
+        "api_key": None,
+        "active_dataset_id": None,
+        "current_df_raw": None,
+        "current_df_cleaned": None,
+        "selected_model": os.getenv("DEFAULT_MODEL", "gemini-2.5-flash-lite"),
+        "temperature": float(os.getenv("TEMPERATURE", "0.7")),
+        "max_tokens": int(os.getenv("MAX_TOKENS", "2048")),
+        "env_bootstrap_done": False,
+    }
+    for key, value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = value
 
 
 def _unpack_ingest_result(result):
@@ -38,6 +57,8 @@ def _unpack_save_result(result):
 
 def bootstrap_api_from_env() -> None:
     """Attempt one-time API initialization from .env to avoid manual setup each run."""
+    ensure_app_session_state()
+
     if st.session_state.env_bootstrap_done:
         return
 
@@ -55,41 +76,60 @@ def bootstrap_api_from_env() -> None:
         logger.warning(".env API key found but initialization failed: %s", message)
 
 
+def render_configuration_panel() -> None:
+    """Render API configuration controls for use in main page content."""
+    st.subheader("Gemini API")
+    api_key = st.text_input(
+        "API key",
+        value=st.session_state.api_key or "",
+        type="password",
+        help="Get your key from Google AI Studio.",
+    ).strip()
+
+    if st.button("Initialize", use_container_width=True):
+        if not api_key:
+            st.error("Enter an API key first.")
+        else:
+            success, message = initialize_gemini(api_key)
+            if success:
+                st.session_state.api_key = api_key
+                st.session_state.initialized = True
+                st.success("Gemini initialized.")
+            else:
+                st.session_state.initialized = False
+                st.error(message)
+
+    st.caption("Status: Active" if st.session_state.initialized else "Status: Inactive")
+
+
 def setup_sidebar() -> None:
-    """Sidebar controls for API setup, upload, and AI tuning."""
+    """Sidebar controls for dataset upload and processing."""
     with st.sidebar:
-        st.header("Configuration")
+        render_dataset_uploader(section_title="Dataset")
 
-        st.subheader("Gemini API")
-        api_key = st.text_input(
-            "API key",
-            value=st.session_state.api_key or "",
-            type="password",
-            help="Get your key from Google AI Studio.",
-        ).strip()
 
-        if st.button("Initialize", use_container_width=True):
-            if not api_key:
-                st.error("Enter an API key first.")
-            else:
-                success, message = initialize_gemini(api_key)
-                if success:
-                    st.session_state.api_key = api_key
-                    st.session_state.initialized = True
-                    st.success("Gemini initialized.")
-                else:
-                    st.session_state.initialized = False
-                    st.error(message)
+def render_dataset_uploader(section_title: str = "Dataset") -> None:
+    """Render dataset upload + process controls."""
+    ensure_app_session_state()
 
-        st.caption("Status: Active" if st.session_state.initialized else "Status: Inactive")
+    st.subheader(section_title)
+    uploaded_file = st.file_uploader("Upload file", type=["csv", "xlsx", "xls", "json"])
+    if st.button("Process file", type="primary", use_container_width=True):
+        if uploaded_file is None:
+            st.error("Choose a file first.")
+        else:
+            existing_files = {
+                str(item.get("filename", "")).strip().lower()
+                for item in get_dataset_history()
+                if item.get("filename")
+            }
+            if uploaded_file.name.strip().lower() in existing_files:
+                st.warning(
+                    "This filename already exists in archive. Rename the file before uploading again."
+                )
+                return
 
-        st.subheader("Dataset")
-        uploaded_file = st.file_uploader("Upload file", type=["csv", "xlsx", "xls", "json"])
-        if st.button("Process file", type="primary", use_container_width=True):
-            if uploaded_file is None:
-                st.error("Choose a file first.")
-            else:
-                process_file(uploaded_file)
+            process_file(uploaded_file)
 
 
 def process_file(uploaded_file) -> None:
@@ -140,9 +180,14 @@ def process_file(uploaded_file) -> None:
             st.error(f"Failed to generate insights: {error}")
             return
 
+        dataset_name, name_error = engine.generate_dataset_name(df_cleaned, uploaded_file.name)
+        if name_error or not dataset_name:
+            dataset_name = uploaded_file.name.rsplit(".", 1)[0].replace("_", " ").strip().title()
+
         metadata = {
             "dataset_id": dataset_id,
             "filename": uploaded_file.name,
+            "dataset_name": dataset_name,
             "shape_raw": df_raw.shape,
             "shape_cleaned": df_cleaned.shape,
             "gist": insights.get("gist", ""),
@@ -160,6 +205,7 @@ def process_file(uploaded_file) -> None:
     col_left, col_right = st.columns(2)
     with col_left:
         st.subheader("Dataset summary")
+        st.write(f"Name: **{dataset_name}**")
         st.write(f"ID: `{dataset_id}`")
         st.write(f"File: {uploaded_file.name}")
         st.write(f"Rows: {df_raw.shape[0]} -> {df_cleaned.shape[0]}")

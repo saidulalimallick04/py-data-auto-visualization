@@ -296,6 +296,33 @@ Only respond with valid JSON, no additional text."""
             logger.error(f"Failed to parse insights JSON: {str(e)}")
             return None, f"Failed to parse Gemini response as JSON: {str(e)}"
 
+    def generate_dataset_name(self, df: pd.DataFrame, original_filename: str = "") -> Tuple[Optional[str], str]:
+        """Generate a concise human-friendly dataset name."""
+        logger.info("🏷️ Generating dataset name...")
+        data_sample = self.get_data_sample(df)
+
+        prompt = f"""You are naming datasets for analytics dashboards.
+Suggest one concise dataset name (2-6 words) based on the data and filename.
+Filename: {original_filename or 'N/A'}
+
+Rules:
+- Return only the dataset name.
+- No quotes, no bullets, no explanation.
+- Use title case.
+"""
+
+        response_text, error = self.send_to_gemini(data_sample, prompt)
+        if error:
+            logger.error(f"Failed to generate dataset name: {error}")
+            return None, error
+
+        dataset_name = (response_text or "").strip().splitlines()[0].strip()
+        dataset_name = dataset_name.strip('"').strip("'").strip()
+        if not dataset_name:
+            return None, "Empty dataset name response"
+
+        return dataset_name[:80], ""
+
 
 # Singleton instance
 _engine_instance = None
@@ -353,23 +380,68 @@ def apply_ai_cleaning(df: pd.DataFrame, cleaning_instructions: Dict) -> Tuple[Op
     try:
         logger.info("🧹 Applying AI cleaning instructions...")
         df_clean = df.copy()
+
+        def normalize_col_name(name: Any) -> str:
+            return str(name).strip().strip('"').strip("'").strip()
+
+        def sanitize_text_series(series: pd.Series) -> pd.Series:
+            """Normalize messy quoted text values from dirty CSV-style inputs."""
+            cleaned = (
+                series.astype("string")
+                .str.replace('""', '"', regex=False)
+                .str.replace('"', '', regex=False)
+                .str.replace("\u00a0", " ", regex=False)
+                .str.strip()
+            )
+            return cleaned
+
+        def sanitize_numeric_series(series: pd.Series) -> pd.Series:
+            """Extract numeric tokens from noisy strings and convert to numeric dtype."""
+            cleaned = (
+                sanitize_text_series(series)
+                .str.replace(",", "", regex=False)
+                .str.replace(r"\s+", " ", regex=True)
+                .str.extract(r"([-+]?\d*\.?\d+)", expand=False)
+            )
+            return pd.to_numeric(cleaned, errors="coerce")
+
+        # Clean column names first so AI-suggested names like ' "Test2"' map correctly.
+        rename_map = {col: normalize_col_name(col) for col in df_clean.columns}
+        if len(set(rename_map.values())) == len(rename_map):
+            df_clean = df_clean.rename(columns=rename_map)
+        else:
+            logger.warning("Skipping column rename due to duplicate normalized column names")
         
-        # Apply recommended data type conversions
-        recommended_dtypes = cleaning_instructions.get("recommended_dtypes", {})
-        for col, dtype in recommended_dtypes.items():
-            if col in df_clean.columns:
-                try:
-                    if dtype == "int":
-                        df_clean[col] = pd.to_numeric(df_clean[col], errors='coerce').astype('Int64')
-                    elif dtype == "float":
-                        df_clean[col] = pd.to_numeric(df_clean[col], errors='coerce')
-                    elif dtype == "string":
-                        df_clean[col] = df_clean[col].astype(str)
-                    elif dtype == "datetime":
-                        df_clean[col] = pd.to_datetime(df_clean[col], errors='coerce')
-                except Exception as e:
-                    logger.warning(f"Could not convert {col} to {dtype}: {str(e)}")
-                    continue
+        # Apply recommended dtype conversions from AI for every mapped column.
+        recommended_dtypes = cleaning_instructions.get("recommended_dtypes", {}) or {}
+        normalized_dtype_map = {
+            normalize_col_name(col): str(dtype).strip()
+            for col, dtype in recommended_dtypes.items()
+        }
+
+        for col in df_clean.columns:
+            target_dtype = normalized_dtype_map.get(col)
+            if not target_dtype:
+                continue
+
+            dtype_key = target_dtype.lower()
+            try:
+                if any(token in dtype_key for token in ["int", "integer"]):
+                    df_clean[col] = sanitize_numeric_series(df_clean[col]).round().astype("Int64")
+                elif any(token in dtype_key for token in ["float", "double", "decimal", "number", "numeric"]):
+                    df_clean[col] = sanitize_numeric_series(df_clean[col]).astype("float64")
+                elif any(token in dtype_key for token in ["datetime", "timestamp", "date"]):
+                    df_clean[col] = pd.to_datetime(sanitize_text_series(df_clean[col]), errors="coerce")
+                elif any(token in dtype_key for token in ["string", "str", "object", "text", "category"]):
+                    df_clean[col] = sanitize_text_series(df_clean[col])
+                else:
+                    # Last resort for explicit pandas dtype strings.
+                    df_clean[col] = df_clean[col].astype(target_dtype)
+            except Exception as e:
+                logger.warning(f"Could not convert {col} to {target_dtype}: {str(e)}")
+
+        # Final pandas-based normalization for any columns not explicitly covered.
+        df_clean = df_clean.convert_dtypes()
         
         # Handle missing values
         df_clean = df_clean.dropna(how='all')
@@ -377,13 +449,13 @@ def apply_ai_cleaning(df: pd.DataFrame, cleaning_instructions: Dict) -> Tuple[Op
         numeric_cols = df_clean.select_dtypes(include=['number']).columns
         for col in numeric_cols:
             if df_clean[col].isnull().any():
-                df_clean[col].fillna(df_clean[col].median(), inplace=True)
+                df_clean[col] = df_clean[col].fillna(df_clean[col].median())
         
-        categorical_cols = df_clean.select_dtypes(include=['object']).columns
+        categorical_cols = df_clean.select_dtypes(include=['object', 'string', 'category']).columns
         for col in categorical_cols:
             if df_clean[col].isnull().any():
                 mode_val = df_clean[col].mode()[0] if not df_clean[col].mode().empty else 'Unknown'
-                df_clean[col].fillna(mode_val, inplace=True)
+                df_clean[col] = df_clean[col].fillna(mode_val)
         
         # Remove obvious duplicates
         df_clean = df_clean.drop_duplicates()
