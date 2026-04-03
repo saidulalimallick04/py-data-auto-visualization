@@ -1,114 +1,167 @@
-Development Plan: AutoVisual AI
+AutoVisual AI - Current System Plan (Developer + AI Guide)
 
-Project Goal: An automated data visualization pipeline that leverages Gemini AI to clean raw datasets, generate insights, and produce professional charts via Streamlit.
+Purpose
+- This document describes the current implementation of AutoVisual AI.
+- It is written so both human developers and coding agents can understand how the system works, where logic lives, and how to extend it safely.
 
-1. Concept & Pipeline Architecture
+Project Objective
+- Build a multi-page Streamlit app that:
+  - Ingests CSV/Excel/JSON datasets.
+  - Uses Gemini to generate cleaning instructions and analytical insights.
+  - Cleans and stores data locally.
+  - Persists AI metadata for reuse.
+  - Provides interactive exploration through Insight Lab and Archive pages.
 
-The application is designed as a "Linear Intelligence Pipeline" where human data entry meets AI-driven analysis.
+Current High-Level Architecture
+- UI Layer (Streamlit pages)
+  - app.py: Home + Configuration entry point, navigation registration.
+  - pages/01_Insight_Lab.py: Insight/visualization page with dataset selector.
+  - pages/02_Archive.py: Searchable dataset history with load action.
+- Orchestration Layer
+  - utils/app_handlers.py: Session bootstrap, API init, uploader, processing pipeline.
+- AI Layer
+  - utils/ai_engine.py: Gemini client, model fallback, prompt calls, cleaning application.
+- Data Layer
+  - utils/data_utils.py: Ingest/load/save for raw, cleaned, metadata, history.
+  - Local folders: data/raw, data/cleaned, exports/plots/<dataset_id>/metadata.json.
 
-The Pipeline Flow:
+Runtime Navigation Design
+- app.py uses Streamlit navigation API when available:
+  - Home (default)
+  - Insight Lab
+  - Archive
+- Fallback behavior:
+  - If navigation API is unavailable, app renders Home directly.
 
-Ingestion: User uploads CSV, Excel, or JSON via the sidebar.
+Session State Contract
+- Common keys initialized in both app.py and handlers:
+  - initialized: bool
+  - api_key: str | None
+  - active_dataset_id: str | None
+  - current_df_raw: DataFrame | None
+  - current_df_cleaned: DataFrame | None
+  - selected_model: str
+  - temperature: float
+  - max_tokens: int
+  - env_bootstrap_done: bool
 
-Standardization: All formats are converted to a standard CSV format and stored in a raw/ directory.
+API Initialization Strategy (Current)
+- Primary function: bootstrap_api_from_env() in utils/app_handlers.py
+- Behavior:
+  - If singleton Gemini engine already exists: mark initialized True.
+  - Else try session api_key, then GEMINI_API_KEY from .env.
+  - Initialize once and sync session state.
+- Recovery behavior during processing:
+  - If session says initialized but engine is missing, process_file() attempts re-initialize automatically.
 
-AI Sanitization: A sample of the data (head, tail, and stats) is sent to Gemini. The AI returns cleaning instructions or code snippets to handle nulls, outliers, and formatting.
+Core Processing Pipeline
+- Entry: render_dataset_uploader() -> process_file(uploaded_file)
+- Steps:
+  1) Ingest file via ingest_file().
+  2) Save raw CSV to data/raw/<dataset_id>.csv.
+  3) Generate cleaning instructions from Gemini.
+  4) Apply AI cleaning rules in apply_ai_cleaning().
+  5) Save cleaned CSV to data/cleaned/<dataset_id>.csv.
+  6) Generate insights + chart suggestions from Gemini.
+  7) Generate AI dataset name.
+  8) Persist metadata.json in exports/plots/<dataset_id>/.
 
-AI Heuristics & Insight Caching: - Gemini analyzes the cleaned schema to create a "Gist" (summary) and suggests chart mappings.
+Data Quality and Cleaning Design
+- apply_ai_cleaning() currently performs:
+  - Column name normalization (trim/quote cleanup).
+  - Text sanitation for quoted/noisy values.
+  - Numeric extraction for noisy strings before int/float conversion.
+  - Conversion based on AI recommended_dtypes.
+  - convert_dtypes() normalization pass.
+  - Missing value handling (numeric median + categorical mode).
+  - Duplicate row removal.
 
-New: These insights (Gist + Chart Metadata) are saved as a metadata.json file in the dataset's export folder.
+Metadata Contract (Current)
+- metadata.json includes:
+  - dataset_id
+  - filename
+  - dataset_name (AI-generated with fallback)
+  - shape_raw
+  - shape_cleaned
+  - gist
+  - column_mappings
+  - suggested_charts
+  - key_insights
+  - cleaning_instructions
+  - timestamp (added by save_metadata when absent)
 
-Execution: The app renders interactive Plotly charts and static Matplotlib/Seaborn images.
+Page-Level Workflows
 
-Persistence: Both raw and cleaned datasets, along with generated images and the AI metadata, are saved to the local file system for the History page.
+Home (app.py)
+- Tab 1: Home overview and quick flow.
+- Tab 2: Configuration panel for API key initialization.
+- Sidebar: dataset uploader/process action.
 
-2. Tech-Stack
+Insight Lab (pages/01_Insight_Lab.py)
+- Sidebar:
+  - Dataset selector using history metadata.
+  - Active dataset label prefers metadata.dataset_name.
+  - Uploader is available here too.
+- Main body:
+  - Active dataset + Regenerate Analysis action.
+  - Tabs: Gist, Key Insights, Suggested Charts, Column Descriptions, Data Preview.
+- Charts:
+  - Supports line/scatter/bar/hist/box/pie with fallbacks.
+  - Zig-zag layout for standard cards.
+  - Full-row mode for selected chart types.
+  - Randomized multi-color styling.
 
-| Layer | Technology |
-| Frontend/UI | Streamlit (Multi-page setup) |
-| Orchestration | Python 3.10+ |
-| AI Engine | Google Gemini API (gemini-1.5-flash) |
-| Data Processing | Pandas, Openpyxl, Standard JSON |
-| Visualization | Plotly (Interactive), Seaborn & Matplotlib (Static) |
-| Storage | Local File System (Structured directory: /data/raw, /data/cleaned, /exports/plots) |
+Archive (pages/02_Archive.py)
+- Search by filename / dataset_id / gist.
+- Load selected dataset into session and switch to Insight Lab.
+- Uploader also present in sidebar.
 
-3. Development Phases
+Upload Restriction Rule
+- Same filename cannot be uploaded multiple times.
+- Implemented in render_dataset_uploader() by checking history filenames case-insensitively.
 
-Phase 1: Environment & UI Scaffolding
+File and Folder Strategy
+- data/raw: canonical raw CSV storage.
+- data/cleaned: post-cleaning CSV storage.
+- exports/plots/<dataset_id>: metadata + chart artifacts.
 
-Structure: Create the Streamlit multi-page directory (app.py and a pages/ folder).
+Current Model Strategy
+- ai_engine.py tries model fallback list in order:
+  - gemini-2.5-flash-lite
+  - gemini-2.5-flash
+  - gemini-2.0-flash-lite
+  - gemini-2.0-flash
+  - gemini-1.5-flash
+- Caches working models and skips known failed models per runtime.
 
-Global Sidebar: Implement a persistent sidebar for API Key input and file uploading.
+Operational Notes for Developers
+- Keep data_utils.py as the single source of truth for helper signatures.
+- Any change in helper return tuple shape must be reflected in app_handlers unpack logic.
+- Prefer adding pipeline changes in app_handlers.py, not directly in page files.
+- Keep metadata backward compatible where possible (new keys optional with fallbacks).
 
-Navigation Logic: Implement a "Session State" handler that knows if we are looking at a "New" upload or an "Archive" selection.
+Operational Notes for AI Agents
+- Before changing pipeline behavior, inspect:
+  - app.py
+  - utils/app_handlers.py
+  - utils/ai_engine.py
+  - utils/data_utils.py
+  - pages/01_Insight_Lab.py
+  - pages/02_Archive.py
+- Preserve session-state keys and metadata keys unless migration logic is added.
+- Validate all touched files with diagnostics after edits.
 
-Phase 2: Data Handling & "Gemini-Clean" Engine
+Known Improvement Backlog
+- Extract hardcoded AI prompts from ai_engine.py into a dedicated prompt library module.
+- Add automated tests for:
+  - tuple signature compatibility
+  - cleaning conversion behavior
+  - metadata save/load integrity
+- Add robust chart rendering fallbacks for more AI-suggested chart variants.
 
-Format Converter: Standardize all uploads to CSV in data/raw/ with a unique dataset_id.
-
-Cleaning Logic: Execute Gemini-instructed cleaning and save the output to data/cleaned/.
-
-Phase 3: AI Insights & Metadata Persistence (The "No-Call" Logic)
-
-Insight Generation: Gemini generates the "Gist" and "Chart Suggestions".
-
-Metadata Storage: - Save the AI's response into exports/plots/[dataset_id]/metadata.json.
-
-This file prevents the need for future AI calls when revisiting this dataset.
-
-The "Regenerate" Feature: On the Insight Lab page, provide a "Re-Profile Data" button that clears the metadata.json and forces a fresh Gemini API call.
-
-Phase 4: Visualization Hub (Page 2)
-
-Dual Loading Mode:
-
-Mode A (Cached): Load Gist and Chart Logic from metadata.json. Display saved PNGs from the export folder.
-
-Mode B (Live): Generate new Plotly figures based on the current session data.
-
-Export Logic: Ensure static images are updated if the user "Regenerates" the insights.
-
-Phase 5: Archive & Retrieval (Page 3)
-
-Selection Interface: Display a list/gallery of past datasets.
-
-One-Click Recall: When a user clicks a past dataset:
-
-Set the active_dataset_id in st.session_state.
-
-Redirect the user to the Insight Lab.
-
-The Insight Lab automatically detects the existing metadata.json and displays the summary/plots instantly.
-
-4. Page Breakdown
-
-Page 1: Data Center: Uploading, AI Cleaning, and "Raw vs. Cleaned" comparison.
-
-Page 2: Insight Lab: - Displays the AI Gist.
-
-Displays Saved Plots (no API call needed).
-
-"Regenerate Analysis" button for fresh AI profiling.
-
-Page 3: Archive: Searchable history. Clicking an entry "activates" it and moves the view to the Insight Lab.
-
-5. Directory Structure Strategy
-
-/project_root
-├── app.py (Home/Upload)
-├── pages/
-│   ├── 01_Insight_Lab.py (Handles both Live & Cached views)
-│   └── 02_Archive.py (Selection & History)
-├── data/
-│   ├── raw/ 
-│   └── cleaned/ 
-├── exports/
-│   └── plots/
-│       └── [dataset_id]/ 
-│           ├── metadata.json (Stores Gist & Chart Suggestions)
-│           ├── plot_1.png
-│           └── plot_2.png
-└── utils/
-    ├── ai_engine.py
-    └── data_utils.py
-
+Quick Start Workflow Summary
+- Configure API key (Home -> Configuration).
+- Upload dataset (sidebar on any page).
+- Process file.
+- Open Insight Lab for AI summary/charts.
+- Use Archive for recall and re-analysis.
