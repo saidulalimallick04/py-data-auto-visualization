@@ -201,18 +201,18 @@ Columns: {list(df.columns)}
         
 Provide your response as a JSON object with the following structure:
 {
-  "issues_found": ["list of data quality issues"],
-  "cleaning_steps": [
-    {
-      "column": "column_name",
-      "issue": "description of the issue",
-      "action": "specific action to take"
-    }
-  ],
-  "recommended_dtypes": {
-    "column_name": "recommended_dtype"
-  },
-  "priority": "high/medium/low"
+    "issues_found": ["list of data quality issues"],
+    "cleaning_steps": [
+        {
+            "column": "column_name",
+            "issue": "description of the issue",
+            "action": "specific action to take"
+        }
+    ],
+    "recommended_dtypes": {
+        "column_name": "recommended_dtype"
+    },
+    "priority": "high/medium/low"
 }
 
 Only respond with valid JSON, no additional text."""

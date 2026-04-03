@@ -1,0 +1,137 @@
+{
+  "dataset_id": "dataset_20260403_212229_083088f8",
+  "filename": "Top Indian Places to Visit.csv",
+  "dataset_name": "Indian Tourist Destinations",
+  "shape_raw": [
+    325,
+    16
+  ],
+  "shape_cleaned": [
+    325,
+    16
+  ],
+  "gist": "This dataset contains information about various tourist attractions across India, including their location, type, establishment year, visitor ratings, entrance fees, and popularity. The data spans a wide range of establishment years and review counts, suggesting a diverse historical and modern appeal of these sites.",
+  "column_mappings": {
+    "Unnamed: 0": "Serial number or index of the record",
+    "Zone": "Geographical zone of India where the attraction is located (e.g., Northern, Southern)",
+    "State": "State in India where the attraction is located",
+    "City": "City where the attraction is located",
+    "Name": "Name of the tourist attraction",
+    "Type": "Category of the attraction (e.g., Temple, Fort, Museum)",
+    "Establishment Year": "The year in which the attraction was established",
+    "time needed to visit in hrs": "Estimated time required to visit the attraction in hours",
+    "Google review rating": "Average Google review rating for the attraction (on a scale, likely out of 5)",
+    "Entrance Fee in INR": "Entrance fee for the attraction in Indian Rupees",
+    "Airport with 50km Radius": "Indicates if there is an airport within a 50km radius (Yes/No)",
+    "Weekly Off": "The day of the week when the attraction is closed (if any)",
+    "Significance": "The primary significance or theme of the attraction (e.g., Historical, Religious)",
+    "DSLR Allowed": "Indicates if DSLR cameras are allowed (Yes/No)",
+    "Number of google review in lakhs": "Number of Google reviews in lakhs (millions)",
+    "Best Time to visit": "Recommended period for visiting the attraction"
+  },
+  "suggested_charts": [
+    {
+      "chart_type": "histogram",
+      "x_column": "Establishment Year",
+      "y_column": null,
+      "title": "Distribution of Establishment Years of Tourist Attractions",
+      "description": "This histogram will show the frequency of attractions established in different years, highlighting historical periods with the most attractions and the prevalence of modern sites."
+    },
+    {
+      "chart_type": "scatter",
+      "x_column": "Google review rating",
+      "y_column": "Number of google review in lakhs",
+      "title": "Relationship Between Google Review Rating and Number of Reviews",
+      "description": "A scatter plot to visualize if higher review ratings correlate with a larger number of reviews, indicating popularity and customer satisfaction."
+    },
+    {
+      "chart_type": "bar",
+      "x_column": "Type",
+      "y_column": "Name",
+      "title": "Count of Attractions by Type",
+      "description": "A bar chart showing the number of attractions for each 'Type', providing an overview of the most common categories of tourist sites."
+    },
+    {
+      "chart_type": "box",
+      "x_column": "Type",
+      "y_column": "Entrance Fee in INR",
+      "title": "Distribution of Entrance Fees by Attraction Type",
+      "description": "A box plot to compare the range and distribution of entrance fees across different types of attractions, revealing cost variations."
+    },
+    {
+      "chart_type": "bar",
+      "x_column": "Zone",
+      "y_column": "Name",
+      "title": "Number of Attractions per Zone",
+      "description": "A bar chart to display the count of tourist attractions in each geographical 'Zone' of India, indicating regional distribution."
+    },
+    {
+      "chart_type": "scatter",
+      "x_column": "time needed to visit in hrs",
+      "y_column": "Google review rating",
+      "title": "Influence of Visit Duration on Google Review Rating",
+      "description": "A scatter plot to explore if the time required to visit an attraction has any relationship with its Google review rating."
+    },
+    {
+      "chart_type": "bar",
+      "x_column": "Significance",
+      "y_column": "Name",
+      "title": "Count of Attractions by Significance",
+      "description": "A bar chart to show the number of attractions categorized by their 'Significance', highlighting the most common themes of these sites."
+    }
+  ],
+  "key_insights": [
+    "The dataset exhibits a wide spread in 'Establishment Year', with a notable concentration of historical sites and a significant number of modern attractions established in the late 20th and early 21st centuries.",
+    "There appears to be a general positive correlation between 'Google review rating' and 'Number of google review in lakhs', suggesting that highly-rated attractions tend to attract more reviews.",
+    "The 'Entrance Fee in INR' varies significantly across different 'Type' of attractions, with some types likely being free or having very low entry fees (e.g., War Memorials, Temples) while others can be quite expensive (e.g., Palaces, historical forts)."
+  ],
+  "cleaning_instructions": {
+    "issues_found": [
+      "High number of missing values in 'Weekly Off' column",
+      "'Establishment Year' column is of string type and should be numeric",
+      "Potential for inconsistencies in 'Airport with 50km Radius' and 'DSLR Allowed' columns"
+    ],
+    "cleaning_steps": [
+      {
+        "column": "Weekly Off",
+        "issue": "293 missing values",
+        "action": "Impute missing values. Consider using a placeholder like 'Unknown' or 'No Specific Day' if there's no discernible pattern, or if a significant portion of the data is missing, consider dropping the column if it's not critical."
+      },
+      {
+        "column": "Establishment Year",
+        "issue": "Data type is string, but should be numeric for temporal analysis.",
+        "action": "Convert 'Establishment Year' to an integer type. Handle any non-numeric entries by converting them to NaN or a sensible default if appropriate."
+      },
+      {
+        "column": "Airport with 50km Radius",
+        "issue": "Categorical data with potential for inconsistent entries (e.g., 'Yes' vs. other affirmative variations).",
+        "action": "Standardize entries to 'Yes' and 'No'. Identify and correct any variations."
+      },
+      {
+        "column": "DSLR Allowed",
+        "issue": "Categorical data with potential for inconsistent entries (e.g., 'Yes' vs. other affirmative variations).",
+        "action": "Standardize entries to 'Yes' and 'No'. Identify and correct any variations."
+      }
+    ],
+    "recommended_dtypes": {
+      "Unnamed: 0": "int64",
+      "Zone": "str",
+      "State": "str",
+      "City": "str",
+      "Name": "str",
+      "Type": "str",
+      "Establishment Year": "int64",
+      "time needed to visit in hrs": "float64",
+      "Google review rating": "float64",
+      "Entrance Fee in INR": "int64",
+      "Airport with 50km Radius": "str",
+      "Weekly Off": "str",
+      "Significance": "str",
+      "DSLR Allowed": "str",
+      "Number of google review in lakhs": "float64",
+      "Best Time to visit": "str"
+    },
+    "priority": "high"
+  },
+  "timestamp": "2026-04-03T21:22:42.785540"
+}
